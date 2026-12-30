@@ -1,0 +1,15 @@
+bin/
+obj/
+node_modules/
+__pycache__/
+*.user
+.vs/
+.idea/
+
+# Compilados y firma. Los .rpk y .fury llevan dibujos de un pack: nunca se versionan.
+artifacts/
+.local/
+*.apk
+*.rpk
+*.fury
+*.pem

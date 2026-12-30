@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <queries>
+    <package android:name="com.superjmn.band.casa" />
+  </queries>
+  <application android:allowBackup="false" android:label="Spritefury Band" android:icon="@drawable/logo" android:theme="@android:style/Theme.Material.NoActionBar" />
+</manifest>

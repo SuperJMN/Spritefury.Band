@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Compila la app del móvil, firmada con el mismo certificado que SuppaBand. No incluye ningún pack.
+# Uso: scripts/movil
+# BAND_SIGN: carpeta con private.pem y certificate.pem. Por defecto, .local/sign.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+: "${ANDROID_HOME:?}" "${JAVA_HOME:?}"
+sign=${BAND_SIGN:-.local/sign}
+[[ -f "$sign/private.pem" && -f "$sign/certificate.pem" ]] || { echo "Falta la firma de SuppaBand en $sign" >&2; exit 2; }
+export PATH="$JAVA_HOME/bin:$ANDROID_HOME/build-tools/36.0.0:$PATH"
+pkg=com.superjmn.band.spritefury
+project=src/Spritefury.Band.Android
+out=artifacts
+mkdir -p "$out"
+# RUNTIMES="android-arm64;android-x64" añade el emulador.
+export BandRuntimes=${RUNTIMES:-android-arm64}
+# Una compilación incremental puede dejar la app sin su código nativo: se cierra al abrirla.
+rm -rf "$project/obj" "$project/bin"
+dotnet build "$project" -c Release --nologo -v q -p:AndroidSdkDirectory="$ANDROID_HOME" -p:JavaSdkDirectory="$JAVA_HOME"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+zipalign -f -P 16 4 "$project/bin/Release/net10.0-android36.0/$pkg.apk" "$tmp/aligned.apk"
+(umask 077; openssl pkcs8 -topk8 -nocrypt -in "$sign/private.pem" -outform DER -out "$tmp/key.der")
+apksigner sign --key "$tmp/key.der" --cert "$sign/certificate.pem" --out "$out/Spritefury-Band.apk" "$tmp/aligned.apk"
+apksigner verify "$out/Spritefury-Band.apk"
+ls -l "$out/Spritefury-Band.apk"

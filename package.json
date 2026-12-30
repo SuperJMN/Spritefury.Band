@@ -1,0 +1,6 @@
+{
+  "name": "spritefury-band",
+  "private": true,
+  "scripts": { "test": "node --test band/tests/*.test.js" },
+  "devDependencies": { "aiot-toolkit": "2.0.5" }
+}

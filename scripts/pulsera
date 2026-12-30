@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Compila la app de la pulsera con los dibujos de un pack. El RPK lleva arte del pack: no se versiona ni se publica.
+# Uso: scripts/pulsera PACK…   (cada PACK es un archivo .fury o una carpeta)
+# BAND_SIGN: carpeta con private.pem y certificate.pem. Por defecto, .local/sign.
+set -euo pipefail
+[[ $# -gt 0 ]] || { echo "Uso: scripts/pulsera PACK.fury|CARPETA…" >&2; exit 2; }
+root=$(cd "$(dirname "$0")/.." && pwd)
+sign=$(cd "${BAND_SIGN:-$root/.local/sign}" && pwd)
+[[ -f "$sign/private.pem" && -f "$sign/certificate.pem" ]] || { echo "Falta la firma de SuppaBand en $sign" >&2; exit 2; }
+out="$root/artifacts"
+mkdir -p "$out"
+stage=$(mktemp -d "$out/obra.XXXXXXXX")
+trap 'rm -r -- "$stage"' EXIT
+packs=()
+for x in "$@"; do
+  if [[ -f "$x" ]]; then
+    folder="$stage/packs/${#packs[@]}"
+    mkdir -p "$folder"
+    python3 -m zipfile -e "$x" "$folder"
+    packs+=("$folder")
+  else
+    packs+=("$(cd "$x" && pwd)")
+  fi
+done
+[[ -x "$root/node_modules/.bin/aiot" ]] || (cd "$root" && npm ci --no-audit --no-fund)
+app="$stage/app"
+mkdir -p "$app/sign/release"
+cp -R "$root/band/src" "$root/band/package.json" "$app/"
+python3 "$root/band/dibujos.py" "$app/src/common" "${packs[@]}"
+install -m 600 "$sign"/{private,certificate}.pem "$app/sign/release/"
+(cd "$app" && "$root/node_modules/.bin/aiot" release)
+# El toolkit puede devolver 0 aunque falle: solo vale el archivo recién creado.
+python3 -m zipfile -e "$app"/dist/*.release.*.rpk "$stage/revision"
+node "$root/band/comprobar.mjs" "$stage/revision"
+cp "$app"/dist/*.release.*.rpk "$out/Spritefury-Band.rpk"
+ls -l "$out/Spritefury-Band.rpk"

@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Fuera de Spritefury.Band.slnx: necesita la carga de trabajo de Android. Se compila con scripts/movil. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-android36.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Spritefury.Band.Android</RootNamespace>
+    <ApplicationId>com.superjmn.band.spritefury</ApplicationId>
+    <ApplicationTitle>Spritefury Band</ApplicationTitle>
+    <ApplicationDisplayVersion>0.2.1</ApplicationDisplayVersion>
+    <ApplicationVersion>3</ApplicationVersion>
+    <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
+    <BandRuntimes Condition="'$(BandRuntimes)' == ''">android-arm64</BandRuntimes>
+    <RuntimeIdentifiers>$(BandRuntimes)</RuntimeIdentifiers>
+    <AndroidPackageFormats>apk</AndroidPackageFormats>
+    <!-- Los packs se leen con reflexión y Lua: sin recorte. -->
+    <PublishTrimmed>false</PublishTrimmed>
+    <AndroidLinkMode>None</AndroidLinkMode>
+    <RunAOTCompilation>false</RunAOTCompilation>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Spritefury.Band\Spritefury.Band.csproj" />
+  </ItemGroup>
+
+</Project>

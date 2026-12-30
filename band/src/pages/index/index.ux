@@ -1,0 +1,393 @@
+<template>
+  <stack class="page" @swipe="swipe">
+    <div if="{{ vista === 'm' }}" class="pantalla">
+      <text class="titulo">{{ titulo }}</text>
+      <text class="subtitulo">{{ subtitulo }}</text>
+      <list class="lista">
+        <list-item for="{{ filas }}" type="fila" class="hueco" style="height:{{ $item.hueco }};">
+          <div class="tarjeta" style="height:{{ $item.alto }};background-color:{{ $item.fondo }};" @click="tocar($item)">
+            <image if="{{ $item.icono }}" class="icono" src="{{ $item.icono }}"></image>
+            <div class="textos" style="width:{{ $item.ancho }};height:{{ $item.alto }};">
+              <text class="fila" style="width:{{ $item.ancho }};height:{{ $item.altoTitulo }};color:{{ $item.color }};">{{ $item.titulo }}</text>
+              <text if="{{ $item.detalle }}" class="detalle" style="width:{{ $item.ancho }};height:{{ $item.altoDetalle }};color:{{ $item.suave }};">{{ $item.detalle }}</text>
+            </div>
+          </div>
+        </list-item>
+      </list>
+      <div class="pie">
+        <text if="{{ vuelta }}" class="volver" @click="volver">Volver</text>
+        <text class="salir" @click="salir">Salir</text>
+      </div>
+    </div>
+    <div elif="{{ vista === 'k' }}" class="pantalla">
+      <div class="consulta">
+        <text class="escrito" style="color:{{ escrito ? '#ffffff' : '#7d879d' }};">{{ escrito || 'Buscar…' }}</text>
+        <div class="borrar" @click="borrar"><text class="borrarTexto">Borrar</text></div>
+      </div>
+      <text class="cuantos">{{ cuantos }}</text>
+      <list class="hallados">
+        <list-item for="{{ hallados }}" type="hallado" class="hueco" style="height:{{ $item.hueco }};">
+          <div class="tarjeta" style="height:{{ $item.alto }};background-color:{{ $item.fondo }};" @click="tocar($item)">
+            <image if="{{ $item.icono }}" class="icono" src="{{ $item.icono }}"></image>
+            <text class="hallado" style="width:{{ $item.ancho }};">{{ $item.titulo }}</text>
+          </div>
+        </list-item>
+      </list>
+      <scroll id="teclado" class="teclado" scroll-x="true" @scroll="arrastrar">
+        <div class="teclas">
+          <div for="{{ fila in teclas }}" class="teclasFila">
+            <div for="{{ letra in fila }}" class="tecla" @click="teclear(letra)"><text class="letra">{{ letra }}</text></div>
+          </div>
+        </div>
+      </scroll>
+      <text class="volver" @click="volver">Volver</text>
+    </div>
+    <div elif="{{ vista === 'b' }}" class="combate">
+      <image if="{{ fondo }}" class="fondo" src="{{ fondo }}"></image>
+      <div class="caja rival">
+        <div class="nombres"><text class="nombre">{{ rNombre }}</text><text class="nivel">{{ rNivel }}</text></div>
+        <div class="barra"><div class="vida" style="width:{{ rVida }}px;background-color:{{ rColor }};"></div></div>
+      </div>
+      <div if="{{ rHalo }}" class="halo haloRival" style="background-color:{{ rHalo }};opacity:{{ rBrillo }};"></div>
+      <div class="cuerpo" style="left:{{ rx }}px;top:{{ ry }}px;width:{{ rw }}px;height:{{ rh }}px;opacity:{{ ro }};">
+        <image-animator if="{{ rImagenes.length }}" images="{{ rImagenes }}" duration="1000ms" iteration="infinite" fixedsize="true" style="width:{{ rw }}px;height:{{ rh }}px;"></image-animator>
+      </div>
+      <text if="{{ rEstado }}" class="estado estadoRival">{{ rEstado }}</text>
+      <div if="{{ mHalo }}" class="halo haloMio" style="background-color:{{ mHalo }};opacity:{{ mBrillo }};"></div>
+      <div class="cuerpo" style="left:{{ mx }}px;top:{{ my }}px;width:{{ mw }}px;height:{{ mh }}px;opacity:{{ mo }};">
+        <image-animator if="{{ mImagenes.length }}" images="{{ mImagenes }}" duration="1000ms" iteration="infinite" fixedsize="true" style="width:{{ mw }}px;height:{{ mh }}px;"></image-animator>
+      </div>
+      <image if="{{ faDibujo }}" class="ficha" src="{{ faDibujo }}" style="left:{{ fax }}px;top:{{ fay }}px;width:{{ faw }}px;height:{{ faw }}px;opacity:{{ fao }};"></image>
+      <div if="{{ faColor }}" class="ficha" style="left:{{ fax }}px;top:{{ fay }}px;width:{{ faw }}px;height:{{ faw }}px;border-radius:{{ faw / 2 }}px;background-color:{{ faColor }};opacity:{{ fao }};"></div>
+      <image if="{{ fbDibujo }}" class="ficha" src="{{ fbDibujo }}" style="left:{{ fbx }}px;top:{{ fby }}px;width:{{ fbw }}px;height:{{ fbw }}px;opacity:{{ fbo }};"></image>
+      <div if="{{ fbColor }}" class="ficha" style="left:{{ fbx }}px;top:{{ fby }}px;width:{{ fbw }}px;height:{{ fbw }}px;border-radius:{{ fbw / 2 }}px;background-color:{{ fbColor }};opacity:{{ fbo }};"></div>
+      <image if="{{ fcDibujo }}" class="ficha" src="{{ fcDibujo }}" style="left:{{ fcx }}px;top:{{ fcy }}px;width:{{ fcw }}px;height:{{ fcw }}px;opacity:{{ fco }};"></image>
+      <div if="{{ fcColor }}" class="ficha" style="left:{{ fcx }}px;top:{{ fcy }}px;width:{{ fcw }}px;height:{{ fcw }}px;border-radius:{{ fcw / 2 }}px;background-color:{{ fcColor }};opacity:{{ fco }};"></div>
+      <image if="{{ fdDibujo }}" class="ficha" src="{{ fdDibujo }}" style="left:{{ fdx }}px;top:{{ fdy }}px;width:{{ fdw }}px;height:{{ fdw }}px;opacity:{{ fdo }};"></image>
+      <div if="{{ fdColor }}" class="ficha" style="left:{{ fdx }}px;top:{{ fdy }}px;width:{{ fdw }}px;height:{{ fdw }}px;border-radius:{{ fdw / 2 }}px;background-color:{{ fdColor }};opacity:{{ fdo }};"></div>
+      <div if="{{ campo }}" class="campo" style="background-color:{{ campo }};opacity:{{ campoBrillo }};"></div>
+      <div class="caja mia">
+        <div class="nombres corta"><text class="nombre nombreMio">{{ mNombre }}</text></div>
+        <div class="barra corta"><div class="vida" style="width:{{ mVida }}px;background-color:{{ mColor }};"></div></div>
+        <text class="puntos">{{ mPuntos }}</text>
+      </div>
+      <text if="{{ mEstado }}" class="estado estadoMio">{{ mEstado }}</text>
+      <div class="toque" @click="acelerar"></div>
+      <text class="mensaje">{{ mensaje }}</text>
+      <div class="mandos" style="opacity:{{ ocupado ? 0.35 : 1 }};">
+        <div for="{{ botones }}" class="parFila">
+          <div class="boton" style="background-color:{{ $item.a.color }};" @click="pulsar($item.a)">
+            <text class="botonTexto" style="color:{{ $item.a.letra }};">{{ $item.a.texto }}</text>
+            <text if="{{ $item.a.detalle }}" class="botonDetalle" style="color:{{ $item.a.letra }};">{{ $item.a.detalle }}</text>
+          </div>
+          <div if="{{ $item.b }}" class="boton" style="background-color:{{ $item.b.color }};" @click="pulsar($item.b)">
+            <text class="botonTexto" style="color:{{ $item.b.letra }};">{{ $item.b.texto }}</text>
+            <text if="{{ $item.b.detalle }}" class="botonDetalle" style="color:{{ $item.b.letra }};">{{ $item.b.detalle }}</text>
+          </div>
+        </div>
+        <div if="{{ unico }}" class="unico" @click="pulsar(unico)"><text class="unicoTexto">{{ unico.texto }}</text></div>
+      </div>
+      <div if="{{ opciones.length }}" class="opciones" style="opacity:{{ ocupado ? 0.35 : 1 }};">
+        <text for="{{ opciones }}" class="opcion" @click="pulsar($item)">{{ $item.texto }}</text>
+      </div>
+    </div>
+    <div else class="aviso">
+      <image class="logo" src="/common/logo.png"></image>
+      <text class="avisoTitulo">Spritefury</text>
+      <text class="avisoTexto">{{ aviso }}</text>
+      <text if="{{ parado }}" class="reintentar" @click="entrar">Reintentar</text>
+      <text class="salir" @click="salir">Salir</text>
+    </div>
+    <div if="{{ corte }}" class="corte" @click="entrar"><text class="corteTexto">{{ corte }}. Toca para reintentar</text></div>
+  </stack>
+</template>
+<script>
+import interconnect from '@system.interconnect'
+import app from '@system.app'
+import router from '@system.router'
+import {crearCliente} from '../../common/cliente'
+import {PASO, FICHAS, SUELO, vidaColor, luchador, crearTurno, crearEstados, escenario} from '../../common/escena'
+import {filas} from '../../common/menu'
+import {TECLAS, limpiar, buscar} from '../../common/buscador'
+import {SPRITES, FONDOS, EFECTOS, TALLAS} from '../../common/dibujos'
+let enlace, cliente, reloj, pantalla, luchadores, turno, rapido, vistos, nombres, ultimoGesto = 0, ultimoArrastre = 0
+const LADOS = [{letra: 'b', p: 'm', barra: 94}, {letra: 'f', p: 'r', barra: 126}]
+export default {
+  private: {
+    vista: '', aviso: 'Conectando…', parado: false, corte: '',
+    titulo: '', subtitulo: '', filas: [], vuelta: false,
+    teclas: TECLAS, escrito: '', cuantos: '', hallados: [],
+    fondo: '', mensaje: '', ocupado: false, botones: [], unico: null, opciones: [],
+    rNombre: '', rNivel: '', rVida: 0, rColor: '#48e07a', rEstado: '', rx: 0, ry: 0, rw: 1, rh: 1, ro: 1, rImagenes: [],
+    mNombre: '', mPuntos: '', mVida: 0, mColor: '#48e07a', mEstado: '', mx: 0, my: 0, mw: 1, mh: 1, mo: 1, mImagenes: [],
+    rHalo: '', rBrillo: 0, mHalo: '', mBrillo: 0, campo: '', campoBrillo: 0,
+    faDibujo: '', faColor: '', fax: 0, fay: 0, faw: 1, fao: 1,
+    fbDibujo: '', fbColor: '', fbx: 0, fby: 0, fbw: 1, fbo: 1,
+    fcDibujo: '', fcColor: '', fcx: 0, fcy: 0, fcw: 1, fco: 1,
+    fdDibujo: '', fdColor: '', fdx: 0, fdy: 0, fdw: 1, fdo: 1
+  },
+  onReady() {
+    vistos = ['', '']
+    pantalla = luchadores = turno = null
+    cliente = crearCliente(
+      (datos, fallo) => { try { enlace.send({data: datos, fail: fallo}) } catch (e) { fallo() } },
+      {
+        pantalla: p => this.mostrar(p),
+        espera: texto => { this.aviso = texto },
+        error: texto => this.fallo(texto)
+      },
+      {poner: (f, ms) => setTimeout(f, ms), quitar: t => clearTimeout(t), ahora: () => Date.now()})
+    try {
+      enlace = interconnect.instance()
+      enlace.onmessage = e => { try { cliente.recibir(e.data || e) } catch (error) { cliente.cerrar(); this.fallo('Datos incompletos') } }
+      enlace.onopen = () => { if (!pantalla) this.entrar() }
+      this.entrar()
+    } catch (e) { this.fallo('La pulsera no tiene enlace') }
+  },
+  entrar() {
+    this.parado = false
+    this.corte = ''
+    if (!pantalla) this.aviso = 'Conectando…'
+    cliente.pedir(-1, -2)
+  },
+  fallo(texto) {
+    this.ocupado = false
+    if (pantalla) this.corte = texto
+    else { this.aviso = texto; this.parado = true }
+  },
+  elegir(posicion) {
+    if (!pantalla || this.corte || turno) return
+    if (cliente.pedir(pantalla.r, posicion)) this.ocupado = true
+  },
+  tocar(fila) { if (fila.tocable) this.elegir(fila.i) },
+  pulsar(boton) { if (boton.activo) this.elegir(boton.i) },
+  teclear(letra) { this.consultar(this.escrito + letra) },
+  borrar() { this.consultar(this.escrito.slice(0, -1)) },
+  consultar(texto) {
+    if (this.ocupado) return
+    const encontrados = buscar(nombres, texto)
+    this.escrito = texto
+    this.cuantos = !texto ? 'Arrastra el teclado' : encontrados.total === 1 ? '1 resultado' : encontrados.total + ' resultados'
+    const posiciones = encontrados.primeras
+    this.hallados = filas(posiciones.map(i => [pantalla.l[i][0], '', pantalla.l[i][1], 0]), SPRITES)
+      .map((x, i) => Object.assign(x, {i: posiciones[i]}))
+  },
+  arrastrar() { ultimoArrastre = Date.now() },
+  mostrar(nueva) {
+    this.corte = ''
+    pantalla = nueva
+    if (nueva.v === 'm') {
+      this.parar()
+      this.ocupado = false
+      this.titulo = nueva.t
+      this.subtitulo = nueva.s
+      this.vuelta = nueva.b === 1
+      // Se vacía antes para que la lista nueva empiece arriba.
+      this.vista = 'm'
+      this.filas = []
+      const listas = filas(nueva.l, SPRITES)
+      setTimeout(() => { if (pantalla === nueva) this.filas = listas }, 20)
+      return
+    }
+    if (nueva.v === 'k') {
+      this.parar()
+      this.ocupado = false
+      nombres = nueva.l.map(x => limpiar(x[0]))
+      this.consultar('')
+      this.vista = 'k'
+      // Empieza por el centro, para que cualquier letra quede a un solo gesto.
+      setTimeout(() => { try { this.$element('teclado').scrollTo({left: 184, behavior: 'instant'}) } catch (e) {} }, 60)
+      return
+    }
+    this.parar()
+    turno = crearTurno(luchadores, nueva)
+    luchadores = turno.luchadores
+    this.fondo = nueva.g in FONDOS ? '/common/b' + FONDOS[nueva.g] + '.png' : ''
+    this.vista = 'b'
+    rapido = false
+    if (!nueva.e.length) { this.descansar(); return }
+    this.pintar(turno.escena)
+    this.ocupado = true
+    reloj = setInterval(() => this.tic(), PASO)
+  },
+  tic() {
+    if (!turno.tic(rapido)) { this.descansar(); return }
+    this.poner('mensaje', turno.mensaje)
+    this.pintar(turno.escena)
+  },
+  // Deja la pantalla como dice el móvil, pase lo que pase con la animación.
+  descansar() {
+    this.parar()
+    if (!pantalla || pantalla.v !== 'b') return
+    luchadores = [luchador(pantalla.p), luchador(pantalla.f)]
+    luchadores.forEach(x => { if (x.hp <= 0) x.o = 0 })
+    const escena = escenario()
+    this.pintar(escena)
+    this.mensaje = pantalla.t
+    this.ordenar(pantalla.l)
+    this.ocupado = false
+    if (!pantalla.w || !pantalla.w.length) return
+    const estados = crearEstados(pantalla.w, luchadores, escena)
+    reloj = setInterval(() => { estados(); this.pintar(escena) }, PASO)
+  },
+  ordenar(lista) {
+    const todos = lista.map((x, i) => ({
+      i, texto: x[0], color: x[1] ? (x[3] ? x[1] : '#242938') : '', detalle: x[2], activo: x[3] === 1,
+      letra: !x[3] ? '#7d879d' : clara(x[1]) ? '#10141f' : '#ffffff'}))
+    const ataques = todos.filter(x => x.color), resto = todos.filter(x => !x.color), pares = []
+    for (let i = 0; i < ataques.length; i += 2) pares.push({a: ataques[i], b: ataques[i + 1] || null})
+    this.botones = pares
+    this.unico = ataques.length ? null : resto[0]
+    this.opciones = ataques.length ? resto : []
+  },
+  // Solo se toca lo que cambia: cada cambio obliga al reloj a redibujar.
+  poner(nombre, valor) { if (this[nombre] !== valor) this[nombre] = valor },
+  pintar(escena) {
+    this.pintarLuchador(0)
+    this.pintarLuchador(1)
+    LADOS.forEach((l, lado) => {
+      const halo = escena.halos[lado]
+      this.poner(l.p + 'Halo', halo ? halo.color : '')
+      if (halo) this.poner(l.p + 'Brillo', halo.o)
+    })
+    this.poner('campo', escena.campo ? escena.campo.color : '')
+    if (escena.campo) this.poner('campoBrillo', escena.campo.o)
+    for (let i = 0; i < FICHAS; i++) this.pintarFicha('f' + 'abcd'[i], escena.fichas[i])
+  },
+  pintarFicha(f, x) {
+    const punto = x && x.dibujo[0] === '#', efecto = x && !punto && EFECTOS[x.dibujo]
+    let lado = x ? x.lado : 0, dibujo = ''
+    if (efecto) {
+      lado = efecto[2] ? 212 : TALLAS.reduce((a, b) => Math.abs(b - lado) < Math.abs(a - lado) ? b : a)
+      dibujo = '/common/x' + efecto[0] + '-' + lado + '-' + Math.min(efecto[1] - 1, Math.floor(x.q * efecto[1])) + '.png'
+    }
+    if (punto || efecto) {
+      this.poner(f + 'x', Math.round(x.x - lado / 2))
+      this.poner(f + 'y', Math.round(x.y - lado / 2))
+      this.poner(f + 'w', lado)
+      this.poner(f + 'o', x.o)
+    }
+    this.poner(f + 'Dibujo', dibujo)
+    this.poner(f + 'Color', punto ? x.dibujo : '')
+  },
+  pintarLuchador(lado) {
+    const x = luchadores[lado], l = LADOS[lado], s = SPRITES[x.id], p = l.p
+    const w = s ? s[lado === 0 ? 3 : 1] : 1, h = s ? s[lado === 0 ? 4 : 2] : 1
+    if (vistos[lado] !== x.id) {
+      vistos[lado] = x.id
+      const imagenes = []
+      if (s) for (let i = 0; i < 10; i++) imagenes.push({src: '/common/' + l.letra + s[0] + '-' + i + '.png'})
+      this[p + 'w'] = w
+      this[p + 'h'] = h
+      this[p + 'Imagenes'] = imagenes
+    }
+    this.poner(p + 'x', Math.round(SUELO[lado].x - w / 2 + x.x + x.tiembla))
+    this.poner(p + 'y', Math.round(SUELO[lado].y - h + x.y))
+    this.poner(p + 'o', Math.round(x.o * 20) / 20)
+    this.poner(p + 'Nombre', x.nombre)
+    this.poner(p + 'Estado', x.estado)
+    this.poner(p + 'Vida', x.hp > 0 ? Math.max(2, Math.round(l.barra * x.hp / x.max)) : 0)
+    this.poner(p + 'Color', vidaColor(x.hp, x.max))
+    if (lado === 0) this.poner('mPuntos', x.hp + '/' + x.max)
+    else this.poner('rNivel', x.nivel ? 'Nv.' + x.nivel : '')
+  },
+  acelerar() { rapido = true },
+  parar() { clearInterval(reloj); turno = null },
+  volver() { this.elegir(-1) },
+  gesto() {
+    // Arrastrar el teclado hacia la derecha no es volver atrás.
+    if (Date.now() - ultimoGesto < 400 || Date.now() - ultimoArrastre < 700) return
+    ultimoGesto = Date.now()
+    if (pantalla && !this.corte && (pantalla.v === 'b' || pantalla.b === 1)) this.volver()
+    else this.salir()
+  },
+  swipe(e) { if (e.direction === 'right') this.gesto() },
+  onBackPress() { this.gesto(); return true },
+  onHide() { if (turno) this.descansar(); clearInterval(reloj) },
+  onShow() { if (pantalla && pantalla.v === 'b' && !turno && !this.ocupado) this.descansar() },
+  onDestroy() {
+    this.parar()
+    if (cliente) cliente.cerrar()
+    if (enlace) enlace.onopen = enlace.onmessage = null
+    enlace = null
+  },
+  salir() {
+    this.parar()
+    try { this.$app.exit(); return } catch (e) {}
+    try { app.terminate(); return } catch (e) {}
+    router.back()
+  }
+}
+function clara(color) {
+  const n = parseInt((color || '#000000').slice(1, 7), 16)
+  return (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11 > 150
+}
+</script>
+<style>
+.page {width:212px;height:520px;background-color:#000000;}
+.pantalla {width:212px;height:520px;flex-direction:column;align-items:center;}
+.titulo {width:176px;height:30px;margin-top:26px;color:#ffffff;font-size:21px;font-weight:bold;text-align:center;lines:1;text-overflow:ellipsis;}
+.subtitulo {width:180px;height:22px;margin-bottom:6px;color:#9fb0d0;font-size:16px;text-align:center;lines:1;text-overflow:ellipsis;}
+.lista {width:204px;height:376px;}
+.hueco {width:204px;align-items:center;justify-content:center;}
+.tarjeta {width:200px;border-radius:18px;align-items:center;padding-left:12px;padding-right:12px;}
+.icono {width:48px;height:48px;margin-right:8px;}
+.textos {flex-direction:column;justify-content:center;}
+.fila {font-size:19px;font-weight:bold;lines:2;text-overflow:ellipsis;}
+.detalle {font-size:15px;}
+.pie {width:190px;height:40px;margin-top:4px;justify-content:center;}
+.volver, .salir {width:84px;height:40px;color:#ffcf33;font-size:19px;font-weight:bold;text-align:center;}
+.salir {color:#9fb0d0;}
+.consulta {width:186px;height:42px;margin-top:28px;padding-left:12px;border-radius:21px;background-color:#191e2b;align-items:center;}
+.escrito {width:102px;height:28px;font-size:21px;font-weight:bold;lines:1;text-overflow:ellipsis;}
+.borrar {width:66px;height:42px;align-items:center;justify-content:center;}
+.borrarTexto {color:#ffcf33;font-size:17px;font-weight:bold;}
+.cuantos {width:180px;height:20px;margin-top:3px;color:#9fb0d0;font-size:14px;text-align:center;}
+.hallados {width:204px;height:172px;}
+.teclado {width:212px;height:204px;}
+.teclas {width:580px;height:204px;flex-direction:column;}
+.teclasFila {width:580px;height:68px;justify-content:center;}
+.tecla {width:54px;height:62px;margin-left:2px;margin-right:2px;margin-top:3px;border-radius:14px;background-color:#26304a;align-items:center;justify-content:center;}
+.letra {color:#ffffff;font-size:28px;font-weight:bold;}
+.hallado {height:26px;color:#ffffff;font-size:18px;font-weight:bold;lines:1;text-overflow:ellipsis;}
+.combate {width:212px;height:520px;}
+.fondo {position:absolute;left:0px;top:0px;width:212px;height:286px;}
+.caja {position:absolute;padding-left:7px;padding-top:4px;flex-direction:column;background-color:#101626;border-radius:12px;}
+.rival {left:36px;top:26px;width:140px;height:46px;}
+.mia {left:100px;top:220px;width:108px;height:60px;}
+.nombres {width:126px;height:25px;justify-content:space-between;align-items:center;}
+.nombre {width:92px;height:24px;color:#ffffff;font-size:16px;font-weight:bold;lines:1;text-overflow:ellipsis;}
+.nivel {height:20px;color:#b9c4da;font-size:12px;}
+.barra {width:126px;height:9px;margin-top:2px;background-color:#39415a;border-radius:4px;}
+.corta {width:94px;}
+.nombreMio {width:94px;}
+.vida {height:9px;border-radius:4px;}
+.puntos {width:94px;height:18px;color:#b9c4da;font-size:13px;}
+.estado {position:absolute;height:20px;color:#ffcf33;font-size:14px;font-weight:bold;lines:1;text-overflow:ellipsis;}
+.estadoRival {left:42px;top:73px;width:130px;}
+.estadoMio {left:104px;top:199px;width:102px;}
+.cuerpo {position:absolute;}
+.ficha {position:absolute;}
+.halo {position:absolute;width:108px;height:108px;border-radius:54px;}
+.haloRival {left:88px;top:76px;}
+.haloMio {left:4px;top:182px;}
+.campo {position:absolute;left:0px;top:0px;width:212px;height:286px;}
+.toque {position:absolute;left:0px;top:0px;width:212px;height:334px;}
+.mensaje {position:absolute;left:8px;top:286px;width:196px;height:46px;color:#ffffff;font-size:16px;text-align:center;lines:2;text-overflow:ellipsis;}
+.mandos {position:absolute;left:4px;top:334px;width:204px;height:116px;flex-direction:column;align-items:center;}
+.parFila {width:204px;height:57px;justify-content:center;align-items:center;}
+.boton {width:99px;height:54px;margin-left:1px;margin-right:1px;border-radius:15px;flex-direction:column;align-items:center;justify-content:center;}
+.botonTexto {width:95px;font-size:15px;font-weight:bold;text-align:center;lines:2;text-overflow:ellipsis;}
+.botonDetalle {width:95px;height:15px;font-size:12px;text-align:center;}
+.unico {width:168px;height:58px;margin-top:24px;border-radius:29px;background-color:#2b5fc7;align-items:center;justify-content:center;}
+.unicoTexto {color:#ffffff;font-size:21px;font-weight:bold;text-align:center;}
+.opciones {position:absolute;left:26px;top:452px;width:160px;height:40px;justify-content:center;}
+.opcion {width:78px;height:38px;margin-left:1px;margin-right:1px;border-radius:19px;background-color:#26304a;color:#ffffff;font-size:16px;font-weight:bold;text-align:center;}
+.aviso {width:212px;height:520px;flex-direction:column;align-items:center;justify-content:center;}
+.logo {width:96px;height:96px;}
+.avisoTitulo {margin-top:12px;height:34px;color:#ffffff;font-size:25px;font-weight:bold;}
+.avisoTexto {width:184px;height:88px;margin-top:6px;color:#b9c4da;font-size:17px;text-align:center;}
+.reintentar {width:160px;height:52px;margin-bottom:12px;border-radius:26px;background-color:#2b5fc7;color:#ffffff;font-size:20px;font-weight:bold;text-align:center;}
+.corte {width:212px;height:520px;background-color:#000000;opacity:0.9;align-items:center;justify-content:center;}
+.corteTexto {width:176px;color:#ffffff;font-size:20px;text-align:center;}
+</style>

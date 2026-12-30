@@ -1,0 +1,3 @@
+[submodule "external/Spritefury"]
+	path = external/Spritefury
+	url = https://github.com/SuperJMN/Spritefury.git

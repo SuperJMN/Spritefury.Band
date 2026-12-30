@@ -1,0 +1,5 @@
+<Solution>
+  <!-- La app de Android queda fuera: necesita su carga de trabajo. Se compila con scripts/movil. -->
+  <Project Path="src/Spritefury.Band/Spritefury.Band.csproj" />
+  <Project Path="tests/Spritefury.Band.Tests/Spritefury.Band.Tests.csproj" />
+</Solution>
