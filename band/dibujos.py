@@ -10,7 +10,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageSequence
 
 out, packs = Path(sys.argv[1]), [Path(x) for x in sys.argv[2:]]
-FRAMES, STEP = 10, 2
+# Las poses se reducen a esta cantidad de colores para que el envío a la pulsera no se alargue.
+COLORES = 64
 SCENE = (212, 286)
 # Hueco para cada lado: delante el rival, detrás el jugador.
 BOXES = {'front': (150, 110), 'back': (124, 112)}
@@ -31,23 +32,30 @@ def frames(path):
     return [image.crop((i % columns * w, i // columns * h, i % columns * w + w, i // columns * h + h)) for i in range(a['frameCount'])]
 
 
-def difference(a, b):
-    return sum(abs(x - y) for x, y in zip(a.tobytes(), b.tobytes()))
+def times(path, count):
+    """Duración de cada fotograma, en milisegundos."""
+    sheet = path.with_suffix('.json')
+    if sheet.exists():
+        a = json.loads(sheet.read_text())
+        changed = a.get('durationOverrides') or {}
+        return [changed.get(str(i), a.get('defaultDurationMs', 100)) for i in range(count)]
+    return [f.info.get('duration') or 100 for f in ImageSequence.Iterator(Image.open(path))]
 
 
-def loop(all_frames):
-    """Tramo que cierra mejor el bucle sin quedarse quieto."""
-    if len(all_frames) <= FRAMES * STEP:
-        return [all_frames[i * len(all_frames) // FRAMES] for i in range(FRAMES)]
-    small = [f.resize((max(1, f.width // 3), max(1, f.height // 3)), Image.BOX) for f in all_frames]
-    best = None
-    for s in range(len(small) - FRAMES * STEP):
-        seam = difference(small[s], small[s + FRAMES * STEP])
-        move = sum(difference(small[s + i * STEP], small[s + (i + 1) * STEP]) for i in range(FRAMES)) / FRAMES
-        if move and (best is None or seam / move < best[0]):
-            best = (seam / move, s)
-    start = best[1] if best else 0
-    return [all_frames[start + i * STEP] for i in range(FRAMES)]
+def poses(all_frames, durations):
+    """Dibujos distintos y el bucle entero como pares seguidos de pose y milisegundos."""
+    distinct, sequence = {}, []
+    for frame, ms in zip(all_frames, durations):
+        number = distinct.setdefault(frame.tobytes(), (len(distinct), frame))[0]
+        if sequence and sequence[-2] == number:
+            sequence[-1] += ms
+        else:
+            sequence += [number, ms]
+    return [x[1] for x in distinct.values()], sequence
+
+
+def fewer_colours(image):
+    return image.quantize(COLORES, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
 
 
 def enlarge(image, factor):
@@ -94,20 +102,23 @@ for name, portrait in sorted(combatants.items()):
         print(f'Sin dibujo: {name}')
         continue
     number = len(sprites)
-    entry = [number]
+    entry, sequences = [number], []
     for side, (width, height) in BOXES.items():
-        chosen = loop(frames(found[side]))
+        every = frames(found[side])
+        chosen, sequence = poses(every, times(found[side], len(every)))
+        sequences.append(sequence)
         boxes = [f.getbbox() for f in chosen if f.getbbox()]
         area = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
         w, h = area[2] - area[0], area[3] - area[1]
         factor = next((k for k in (2, 1.75, 1.5, 1.25, 1) if w * k <= width and h * k <= height), min(width / w, height / h))
         for i, frame in enumerate(chosen):
-            image = enlarge(frame.crop(area), factor)
+            image = fewer_colours(enlarge(frame.crop(area), factor))
             save(image, f'{side[0]}{number}-{i}.png')
         entry += image.size
     if f'{root}-icon' in assets:
         save(fit(Image.open(assets[f'{root}-icon'][1]).convert('RGBA'), 48), f'i{number}.png')
-    sprites[name] = entry
+    # [número, ancho y alto de frente, ancho y alto de espaldas, bucle de frente, bucle de espaldas]
+    sprites[name] = entry + sequences
 
 backgrounds = {}
 for name, (kind, path) in assets.items():

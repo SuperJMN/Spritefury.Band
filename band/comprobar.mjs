@@ -64,8 +64,24 @@ assert.equal(enviados.at(-1).a, 1)
 await responder({v: 'b', r: 2, p: ['a', 'Ana', 50, 9, 9, ''], f: ['b', 'Blas', 50, 9, 9, ''], e: [], t: '¿Qué hará Ana?', g: '', b: 1,
   l: [['Golpe', '#4D5468', '5/5', 1], ['Más', '', '', 1]]})
 assert.ok(textos().includes('Golpe') && textos().includes('Ana'))
+// Los combatientes se mueven solos entre turnos y no les falta ninguna pose.
+const lista = nombre => JSON.parse(new RegExp(nombre + '=(\\{.*?\\})').exec(readFileSync(copia, 'utf8'))[1].replace(/([{,])([\w-]+):/g, '$1"$2":'))
+const sprites = lista('SPRITES')
+for (const [numero, , , , , frente, espaldas] of Object.values(sprites)) {
+  for (const [lado, bucle] of [['f', frente], ['b', espaldas]]) {
+    bucle.forEach((x, i) => i % 2 || assert.ok(existsSync(join(carpeta, `common/${lado}${numero}-${x}.png`)), `falta la pose ${lado}${numero}-${x}`))
+  }
+}
+const movido = Object.keys(sprites).sort((a, b) => sprites[b][5].length - sprites[a][5].length)[0]
+if (movido && sprites[movido][5].length > 2) {
+  vm.elegir(0)
+  await responder({v: 'b', r: 2, p: [movido, 'Ana', 50, 9, 9, ''], f: [movido, 'Blas', 50, 9, 9, ''], e: [], t: 'Quietos', g: '', b: 1, l: [['Golpe', '#4D5468', '', 1]]})
+  const vistas = new Set()
+  for (let i = 0; i < 200 && vistas.size < 3; i++) { vistas.add(vm.rPose); textos(); await new Promise(r => setTimeout(r, 25)) }
+  assert.ok(vistas.size > 1, 'los combatientes no se mueven')
+}
 // Un turno con cada efecto del pack: así se comprueba que están todas sus imágenes.
-const efectos = Object.keys(JSON.parse(/EFECTOS=(\{.*?\})/.exec(readFileSync(copia, 'utf8'))[1].replace(/([{,])([\w-]+):/g, '$1"$2":')))
+const efectos = Object.keys(lista('EFECTOS'))
 for (const efecto of ['#FF0000', ...efectos]) {
   vm.elegir(0)
   enlace.onmessage({data: {id: enviados.at(-1).id, n: 0, k: 1, d: JSON.stringify({v: 'b', r: 3, p: ['a', 'Ana', 50, 9, 9, ''], f: ['b', 'Blas', 50, 5, 9, ''],

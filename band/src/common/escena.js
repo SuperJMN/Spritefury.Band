@@ -9,6 +9,18 @@ export function vidaColor(hp, max) {
   return q > .5 ? '#48e07a' : q > .2 ? '#ffc83d' : '#ff5a4d'
 }
 
+// Pose que toca en un bucle de pares pose, milisegundos. Va con la hora: si la pulsera se retrasa, salta poses en vez de ir lenta.
+export function pose(bucle, ahora) {
+  let total = 0
+  for (let i = 1; i < bucle.length; i += 2) total += bucle[i]
+  let resto = ahora % total
+  for (let i = 0; i < bucle.length; i += 2) {
+    if (resto < bucle[i + 1]) return bucle[i]
+    resto -= bucle[i + 1]
+  }
+  return bucle[0]
+}
+
 export function luchador(d) {
   return {id: d[0], nombre: d[1], nivel: d[2], hp: d[3], max: d[4], estado: d[5], x: 0, y: 0, tiembla: 0, o: 1}
 }
