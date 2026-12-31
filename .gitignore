@@ -6,7 +6,7 @@ __pycache__/
 .vs/
 .idea/
 
-# Compilados y firma. Los .rpk y .fury llevan dibujos de un pack: nunca se versionan.
+# Compilados, packs y firma: nunca se versionan.
 artifacts/
 .local/
 *.apk

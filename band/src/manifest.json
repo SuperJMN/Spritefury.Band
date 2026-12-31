@@ -1,13 +1,13 @@
 {
   "package": "com.superjmn.band.spritefury",
   "name": "Spritefury",
-  "versionName": "0.2.2",
-  "versionCode": 5,
+  "versionName": "0.3.0",
+  "versionCode": 10,
   "minPlatformVersion": 1200,
   "minAPILevel": 1,
   "icon": "/common/logo.png",
   "deviceTypeList": ["watch"],
-  "features": [{"name": "system.router"}, {"name": "system.app"}, {"name": "system.interconnect"}],
+  "features": [{"name": "system.router"}, {"name": "system.app"}, {"name": "system.interconnect"}, {"name": "system.file"}],
   "config": {"designWidth": 212},
   "router": {"entry": "pages/index", "pages": {"pages/index": {"component": "index", "path": "/"}}}
 }

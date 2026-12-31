@@ -26,10 +26,15 @@ public abstract record BandScreen(Action? Back)
     public abstract IReadOnlyList<Action?> Actions { get; }
 
     public abstract JsonObject ToJson();
+
+    /// <summary>Drawings this screen does not show yet but will probably need, the most urgent first.</summary>
+    public virtual IEnumerable<string> Ahead() => [];
 }
 
-public sealed record BandMenu(string Title, string Subtitle, IReadOnlyList<BandRow> Rows, Action? Back) : BandScreen(Back)
+public sealed record BandMenu(string Title, string Subtitle, IReadOnlyList<BandRow> Rows, Action? Back, IReadOnlyList<string> Coming) : BandScreen(Back)
 {
+    public override IEnumerable<string> Ahead() => Coming;
+
     public override IReadOnlyList<Action?> Actions => Rows.Select(x => x.Choose).ToArray();
 
     public override JsonObject ToJson() => new()
@@ -67,8 +72,11 @@ public sealed record BandBattle(
     string Prompt,
     IReadOnlyList<BandBattleAction> Buttons,
     string Background,
+    Func<IEnumerable<string>> Coming,
     Action? Back) : BandScreen(Back)
 {
+    public override IEnumerable<string> Ahead() => Coming();
+
     public override IReadOnlyList<Action?> Actions => Buttons.Select(x => x.Choose).ToArray();
 
     public override JsonObject ToJson() => new()

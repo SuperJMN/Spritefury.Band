@@ -16,6 +16,7 @@ public sealed partial class BandGame
     private readonly string packRoot;
     private readonly TowerSaveStore saves;
     private readonly Random random;
+    private readonly IReadOnlySet<string> icons;
 
     public BandGame(LoadedPackSession session, string packRoot, TowerSaveStore saves, Random? random = null)
     {
@@ -26,6 +27,7 @@ public sealed partial class BandGame
         this.packRoot = packRoot;
         this.saves = saves;
         this.random = random ?? new Random();
+        icons = BandDrawings.WithIcon(session);
         Screen = null!;
         ShowHome();
     }
@@ -56,10 +58,16 @@ public sealed partial class BandGame
         Revision++;
     }
 
-    private void ShowMenu(string title, string subtitle, IEnumerable<BandRow> rows, Action? back) =>
-        Show(new BandMenu(title, subtitle, rows.ToArray(), back));
+    private void ShowMenu(string title, string subtitle, IEnumerable<BandRow> rows, Action? back, IEnumerable<string>? ahead = null) =>
+        Show(new BandMenu(title, subtitle, Drawn(rows), back, ahead?.ToArray() ?? []));
 
-    private void ShowPagedMenu(string title, string subtitle, IReadOnlyList<BandRow> fixedRows, IReadOnlyList<BandRow> rows, int page, Action<int> turnTo, Action back)
+    /// <summary>Without the icons the pack lacks, so that no room is left for them.</summary>
+    private BandRow[] Drawn(IEnumerable<BandRow> rows) => rows.Select(x => icons.Contains(x.Icon) ? x : x with { Icon = "" }).ToArray();
+
+    /// <summary>The team as it is seen in a battle.</summary>
+    private static IEnumerable<string> FromBehind(IEnumerable<BattleTeamMemberSetup> team) => team.Select(x => $"b:{x.ArchetypeId}");
+
+    private void ShowPagedMenu(string title, string subtitle, IReadOnlyList<BandRow> fixedRows, IReadOnlyList<BandRow> rows, int page, Action<int> turnTo, Action back, IEnumerable<string>? ahead = null)
     {
         var pages = Math.Max(1, (rows.Count + PageSize - 1) / PageSize);
         page = Math.Clamp(page, 0, pages - 1);
@@ -68,7 +76,7 @@ public sealed partial class BandGame
         if (pages > 1 && eligible.Length > 0)
         {
             visible.Add(new BandRow("Buscar", $"Escribe el nombre · {eligible.Length}", Style: BandRowStyle.Primary,
-                Choose: () => Show(new BandSearch(title, eligible, () => turnTo(page)))));
+                Choose: () => Show(new BandSearch(title, Drawn(eligible), () => turnTo(page)))));
         }
 
         visible.AddRange(rows.Skip(page * PageSize).Take(PageSize));
@@ -82,7 +90,7 @@ public sealed partial class BandGame
             visible.Add(new BandRow("Anteriores", $"Página {page + 1} de {pages}", Choose: () => turnTo(page - 1)));
         }
 
-        ShowMenu(title, subtitle, visible, back);
+        ShowMenu(title, subtitle, visible, back, ahead);
     }
 
     private void ShowHome() => ShowMenu("Spritefury", $"{session.Combatants.Count} combatientes",
@@ -149,7 +157,7 @@ public sealed partial class BandGame
                     () => Again(picked, page))
                 : () => Add(option.Presets.FirstOrDefault()?.Id));
         }).ToArray();
-        ShowPagedMenu(title, "Tu equipo", fixedRows, rows, page, next => Again(picked, next), back);
+        ShowPagedMenu(title, "Tu equipo", fixedRows, rows, page, next => Again(picked, next), back, FromBehind(picked));
     }
 
     private void ShowDex(int page) => ShowPagedMenu("Combatientes", $"{session.Combatants.Count} en el pack", [],

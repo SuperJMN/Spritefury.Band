@@ -6,7 +6,7 @@
       <list class="lista">
         <list-item for="{{ filas }}" type="fila" class="hueco" style="height:{{ $item.hueco }};">
           <div class="tarjeta" style="height:{{ $item.alto }};background-color:{{ $item.fondo }};" @click="tocar($item)">
-            <image if="{{ $item.icono }}" class="icono" src="{{ $item.icono }}"></image>
+            <div if="{{ $item.clave }}" class="icono"><image if="{{ $item.icono }}" class="dibujo" src="{{ $item.icono }}"></image></div>
             <div class="textos" style="width:{{ $item.ancho }};height:{{ $item.alto }};">
               <text class="fila" style="width:{{ $item.ancho }};height:{{ $item.altoTitulo }};color:{{ $item.color }};">{{ $item.titulo }}</text>
               <text if="{{ $item.detalle }}" class="detalle" style="width:{{ $item.ancho }};height:{{ $item.altoDetalle }};color:{{ $item.suave }};">{{ $item.detalle }}</text>
@@ -28,7 +28,7 @@
       <list class="hallados">
         <list-item for="{{ hallados }}" type="hallado" class="hueco" style="height:{{ $item.hueco }};">
           <div class="tarjeta" style="height:{{ $item.alto }};background-color:{{ $item.fondo }};" @click="tocar($item)">
-            <image if="{{ $item.icono }}" class="icono" src="{{ $item.icono }}"></image>
+            <div if="{{ $item.clave }}" class="icono"><image if="{{ $item.icono }}" class="dibujo" src="{{ $item.icono }}"></image></div>
             <text class="hallado" style="width:{{ $item.ancho }};">{{ $item.titulo }}</text>
           </div>
         </list-item>
@@ -104,13 +104,17 @@
 <script>
 import interconnect from '@system.interconnect'
 import app from '@system.app'
+import file from '@system.file'
 import router from '@system.router'
 import {crearCliente} from '../../common/cliente'
 import {PASO, FICHAS, SUELO, pose, vidaColor, luchador, crearTurno, crearEstados, escenario} from '../../common/escena'
 import {filas} from '../../common/menu'
 import {TECLAS, limpiar, buscar} from '../../common/buscador'
-import {SPRITES, FONDOS, EFECTOS, TALLAS} from '../../common/dibujos'
-let enlace, cliente, reloj, pantalla, luchadores, turno, rapido, vistos, nombres, ultimoGesto = 0, ultimoArrastre = 0
+import {crearAlmacen} from '../../common/almacen'
+let enlace, cliente, almacen, reloj, pantalla, luchadores, turno, rapido, vistos, nombres, pendiente, plazo, repaso, oculto, ultimoGesto = 0, ultimoArrastre = 0
+// Lo que se espera a los primeros dibujos antes de empezar un combate o un turno.
+const PACIENCIA = 3000
+const RELOJ = {poner: (f, ms) => setTimeout(f, ms), quitar: t => clearTimeout(t), ahora: () => Date.now()}
 const LADOS = [{letra: 'b', p: 'm', barra: 94}, {letra: 'f', p: 'r', barra: 126}]
 export default {
   private: {
@@ -128,7 +132,8 @@ export default {
   },
   onReady() {
     vistos = ['', '']
-    pantalla = luchadores = turno = null
+    pantalla = luchadores = turno = pendiente = plazo = repaso = null
+    oculto = false
     cliente = crearCliente(
       (datos, fallo) => { try { enlace.send({data: datos, fail: fallo}) } catch (e) { fallo() } },
       {
@@ -136,13 +141,28 @@ export default {
         espera: texto => { this.aviso = texto },
         error: texto => this.fallo(texto)
       },
-      {poner: (f, ms) => setTimeout(f, ms), quitar: t => clearTimeout(t), ahora: () => Date.now()})
+      RELOJ)
+    almacen = crearAlmacen({
+      enviar: (datos, fallo) => { try { enlace.send({data: datos, fail: fallo}) } catch (e) { fallo() } },
+      archivos: file,
+      reloj: RELOJ,
+      // Primero van los toques: los dibujos esperan su turno.
+      libre: () => !cliente.ocupado && !oculto,
+      // En combate, de uno en uno para no frenar la animación.
+      ritmo: () => pendiente ? 12 : this.vista === 'b' ? 1 : 4,
+      cambio: () => this.repasar()
+    })
     try {
       enlace = interconnect.instance()
-      enlace.onmessage = e => { try { cliente.recibir(e.data || e) } catch (error) { cliente.cerrar(); this.fallo('Datos incompletos') } }
+      enlace.onmessage = e => { try { this.recibir(e.data || e) } catch (error) { cliente.cerrar(); this.fallo('Datos incompletos') } }
       enlace.onopen = () => { if (!pantalla) this.entrar() }
       this.entrar()
     } catch (e) { this.fallo('La pulsera no tiene enlace') }
+  },
+  recibir(respuesta) {
+    if (typeof respuesta === 'string') respuesta = JSON.parse(respuesta)
+    if (respuesta.str) respuesta = JSON.parse(respuesta.str)
+    if (!almacen.recibir(respuesta)) cliente.recibir(respuesta)
   },
   entrar() {
     this.parado = false
@@ -156,7 +176,7 @@ export default {
     else { this.aviso = texto; this.parado = true }
   },
   elegir(posicion) {
-    if (!pantalla || this.corte || turno) return
+    if (!pantalla || this.corte || turno || pendiente) return
     if (cliente.pedir(pantalla.r, posicion)) this.ocupado = true
   },
   tocar(fila) { if (fila.tocable) this.elegir(fila.i) },
@@ -169,12 +189,28 @@ export default {
     this.escrito = texto
     this.cuantos = !texto ? 'Arrastra el teclado' : encontrados.total === 1 ? '1 resultado' : encontrados.total + ' resultados'
     const posiciones = encontrados.primeras
-    this.hallados = filas(posiciones.map(i => [pantalla.l[i][0], '', pantalla.l[i][1], 0]), SPRITES)
+    this.hallados = filas(posiciones.map(i => [pantalla.l[i][0], '', pantalla.l[i][1], 0]), icono)
       .map((x, i) => Object.assign(x, {i: posiciones[i]}))
+    almacen.querer([], this.hallados.filter(x => x.clave).map(x => x.clave))
   },
   arrastrar() { ultimoArrastre = Date.now() },
   mostrar(nueva) {
     this.corte = ''
+    clearTimeout(plazo)
+    pendiente = null
+    almacen.usar(nueva.h || '')
+    if (nueva.v === 'b') {
+      pendiente = nueva
+      almacen.querer(necesarios(nueva), ['f:' + nueva.f[0], 'b:' + nueva.p[0], 'q:' + nueva.r])
+      if (almacen.falta()) {
+        plazo = setTimeout(() => this.combatir(nueva), PACIENCIA)
+        if (this.vista === 'b') this.mensaje = 'Un momento…'
+        else { this.aviso = 'Preparando el combate…'; this.vista = '' }
+        return
+      }
+      this.combatir(nueva)
+      return
+    }
     pantalla = nueva
     if (nueva.v === 'm') {
       this.parar()
@@ -185,8 +221,9 @@ export default {
       // Se vacía antes para que la lista nueva empiece arriba.
       this.vista = 'm'
       this.filas = []
-      const listas = filas(nueva.l, SPRITES)
+      const listas = filas(nueva.l, icono)
       setTimeout(() => { if (pantalla === nueva) this.filas = listas }, 20)
+      almacen.querer([], listas.filter(x => x.clave).map(x => x.clave).concat('q:' + nueva.r))
       return
     }
     if (nueva.v === 'k') {
@@ -197,12 +234,37 @@ export default {
       this.vista = 'k'
       // Empieza por el centro, para que cualquier letra quede a un solo gesto.
       setTimeout(() => { try { this.$element('teclado').scrollTo({left: 184, behavior: 'instant'}) } catch (e) {} }, 60)
+    }
+  },
+  // Han llegado dibujos: se ponen los que se estaban esperando.
+  repasar() {
+    if (pendiente) {
+      if (!almacen.falta()) this.combatir(pendiente)
       return
     }
+    if (this.vista === 'b') { this.ponerFondo(); return }
+    // Los iconos se ponen de varios en varios: cada vez se rehace la lista.
+    if (!repaso) repaso = setTimeout(() => {
+      repaso = null
+      const puestos = lista => lista.map(x => x.clave && !x.icono ? Object.assign({}, x, {icono: icono(x.clave)}) : x)
+      const cambia = (antes, despues) => despues.some((x, i) => x.icono !== antes[i].icono)
+      const filas = puestos(this.filas), hallados = puestos(this.hallados)
+      if (this.vista === 'm' && cambia(this.filas, filas)) this.filas = filas
+      if (this.vista === 'k' && cambia(this.hallados, hallados)) this.hallados = hallados
+    }, 250)
+  },
+  ponerFondo() {
+    const x = pantalla.g && almacen.ver('g:' + pantalla.g)
+    this.poner('fondo', x ? x.imagen(0) : '')
+  },
+  combatir(nueva) {
+    clearTimeout(plazo)
+    pendiente = null
+    pantalla = nueva
     this.parar()
     turno = crearTurno(luchadores, nueva)
     luchadores = turno.luchadores
-    this.fondo = nueva.g in FONDOS ? '/common/b' + FONDOS[nueva.g] + '.png' : ''
+    this.ponerFondo()
     this.vista = 'b'
     rapido = false
     if (!nueva.e.length) { this.descansar(); return }
@@ -255,12 +317,9 @@ export default {
     for (let i = 0; i < FICHAS; i++) this.pintarFicha('f' + 'abcd'[i], escena.fichas[i])
   },
   pintarFicha(f, x) {
-    const punto = x && x.dibujo[0] === '#', efecto = x && !punto && EFECTOS[x.dibujo]
-    let lado = x ? x.lado : 0, dibujo = ''
-    if (efecto) {
-      lado = efecto[2] ? 212 : TALLAS.reduce((a, b) => Math.abs(b - lado) < Math.abs(a - lado) ? b : a)
-      dibujo = '/common/x' + efecto[0] + '-' + lado + '-' + Math.min(efecto[1] - 1, Math.floor(x.q * efecto[1])) + '.png'
-    }
+    const punto = x && x.dibujo[0] === '#', lado = x ? x.lado : 0
+    const efecto = x && !punto && almacen.ver('x' + lado + ':' + x.dibujo)
+    const dibujo = efecto ? efecto.imagen(Math.min(efecto.hechos - 1, Math.floor(x.q * efecto.total))) : ''
     if (punto || efecto) {
       this.poner(f + 'x', Math.round(x.x - lado / 2))
       this.poner(f + 'y', Math.round(x.y - lado / 2))
@@ -271,14 +330,14 @@ export default {
     this.poner(f + 'Color', punto ? x.dibujo : '')
   },
   pintarLuchador(lado) {
-    const x = luchadores[lado], l = LADOS[lado], s = SPRITES[x.id], p = l.p
-    const w = s ? s[lado === 0 ? 3 : 1] : 1, h = s ? s[lado === 0 ? 4 : 2] : 1
-    if (vistos[lado] !== x.id) {
-      vistos[lado] = x.id
+    const x = luchadores[lado], l = LADOS[lado], s = almacen.ver(l.letra + ':' + x.id), p = l.p
+    const w = s ? s.w : 1, h = s ? s.h : 1, visto = s ? x.id : ''
+    if (vistos[lado] !== visto) {
+      vistos[lado] = visto
       this[p + 'w'] = w
       this[p + 'h'] = h
     }
-    this.poner(p + 'Pose', s ? '/common/' + l.letra + s[0] + '-' + pose(s[lado === 0 ? 6 : 5], Date.now()) + '.png' : '')
+    this.poner(p + 'Pose', s ? s.imagen(s.hechos < s.total ? 0 : pose(s.bucle, Date.now())) : '')
     this.poner(p + 'x', Math.round(SUELO[lado].x - w / 2 + x.x + x.tiembla))
     this.poner(p + 'y', Math.round(SUELO[lado].y - h + x.y))
     this.poner(p + 'o', Math.round(x.o * 20) / 20)
@@ -301,11 +360,18 @@ export default {
   },
   swipe(e) { if (e.direction === 'right') this.gesto() },
   onBackPress() { this.gesto(); return true },
-  onHide() { if (turno) this.descansar(); clearInterval(reloj) },
-  onShow() { if (pantalla && pantalla.v === 'b' && !turno && !this.ocupado) this.descansar() },
+  onHide() { oculto = true; if (turno) this.descansar(); clearInterval(reloj) },
+  onShow() {
+    oculto = false
+    if (almacen) almacen.seguir()
+    if (pantalla && pantalla.v === 'b' && !turno && !this.ocupado) this.descansar()
+  },
   onDestroy() {
     this.parar()
+    clearTimeout(plazo)
+    clearTimeout(repaso)
     if (cliente) cliente.cerrar()
+    if (almacen) almacen.cerrar()
     if (enlace) enlace.onopen = enlace.onmessage = null
     enlace = null
   },
@@ -315,6 +381,23 @@ export default {
     try { app.terminate(); return } catch (e) {}
     router.back()
   }
+}
+function icono(clave) {
+  const x = almacen.ver(clave)
+  return x ? x.imagen(0) : ''
+}
+// Lo que tiene que verse desde el principio: de cada combatiente basta una pose; lo demás, entero.
+function necesarios(p) {
+  const claves = [['f:' + p.f[0], 1], ['b:' + p.p[0], 1]]
+  p.e.forEach(x => { if (x[0] === 's') claves.push([(x[1] ? 'f:' : 'b:') + x[2][0], 1]) })
+  if (p.g) claves.push(['g:' + p.g, 0])
+  const trazos = p.e.filter(x => x[0] === 'c').map(x => x[2]).concat((p.w || []).map(x => x[1])).join(';').split(';')
+  trazos.forEach(x => {
+    if (x[0] !== 'p' || x[1] === '#') return
+    const v = x.slice(1).split(',')
+    claves.push(['x' + v[v.length - 1] + ':' + v[0], 0])
+  })
+  return claves
 }
 function clara(color) {
   const n = parseInt((color || '#000000').slice(1, 7), 16)
@@ -330,6 +413,7 @@ function clara(color) {
 .hueco {width:204px;align-items:center;justify-content:center;}
 .tarjeta {width:200px;border-radius:18px;align-items:center;padding-left:12px;padding-right:12px;}
 .icono {width:48px;height:48px;margin-right:8px;}
+.dibujo {width:48px;height:48px;}
 .textos {flex-direction:column;justify-content:center;}
 .fila {font-size:19px;font-weight:bold;lines:2;text-overflow:ellipsis;}
 .detalle {font-size:15px;}

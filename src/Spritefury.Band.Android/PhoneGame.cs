@@ -8,14 +8,14 @@ internal static class PhoneGame
 {
     private const string Locale = "es-ES";
     private static readonly Lock Gate = new();
-    private static Task<BandChannel?>? loading;
+    private static Task<Opened?>? loading;
 
     private static string Files => global::Android.App.Application.Context.FilesDir!.AbsolutePath;
 
     private static string Packs => Path.Combine(Files, "packs");
 
     /// <summary>Null when no pack is installed. The first call loads it, which takes a few seconds.</summary>
-    public static Task<BandChannel?> Open()
+    public static Task<Opened?> Open()
     {
         lock (Gate)
         {
@@ -47,7 +47,7 @@ internal static class PhoneGame
         return installed.DisplayName;
     }
 
-    private static BandChannel? Load()
+    private static Opened? Load()
     {
         if (InstalledPackCatalog.ListBasePacks(Packs).FirstOrDefault() is not { } pack)
         {
@@ -60,8 +60,11 @@ internal static class PhoneGame
             throw new InvalidDataException("El pack instalado no se puede jugar.");
         }
 
-        return new BandChannel(new BandGame(session, pack.RootDirectory, new TowerSaveStore(Path.Combine(Files, "saves"), Warn)));
+        var game = new BandGame(session, pack.RootDirectory, new TowerSaveStore(Path.Combine(Files, "saves"), Warn));
+        return new Opened(new BandChannel(game, BandDrawings.Fingerprint(session)), new BandDrawings(session, game));
     }
+
+    internal sealed record Opened(BandChannel Channel, BandDrawings Drawings);
 
     private static void Warn(string message) => global::Android.Util.Log.Warn("SpritefuryBand", message);
 }

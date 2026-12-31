@@ -10,5 +10,5 @@ test('las líneas se cuentan por palabras enteras', () => {
 
 test('solo se pueden tocar las filas con acción', () => {
   const lista = [0, 1, 2, 3, 4].map(estilo => ['x', '', '', estilo])
-  assert.deepEqual(filas(lista, {}).map(x => x.tocable), [true, true, false, true, false])
+  assert.deepEqual(filas(lista, () => '').map(x => x.tocable), [true, true, false, true, false])
 })

@@ -9,8 +9,8 @@
     <RootNamespace>Spritefury.Band.Android</RootNamespace>
     <ApplicationId>com.superjmn.band.spritefury</ApplicationId>
     <ApplicationTitle>Spritefury Band</ApplicationTitle>
-    <ApplicationDisplayVersion>0.2.1</ApplicationDisplayVersion>
-    <ApplicationVersion>3</ApplicationVersion>
+    <ApplicationDisplayVersion>0.3.0</ApplicationDisplayVersion>
+    <ApplicationVersion>5</ApplicationVersion>
     <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
     <BandRuntimes Condition="'$(BandRuntimes)' == ''">android-arm64</BandRuntimes>
     <RuntimeIdentifiers>$(BandRuntimes)</RuntimeIdentifiers>
@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Spritefury.Band\Spritefury.Band.csproj" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Android" Version="3.119.4" />
   </ItemGroup>
 
 </Project>
