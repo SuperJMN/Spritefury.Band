@@ -20,6 +20,10 @@ SuppaBand solo transporta esos mensajes. Enlaza el servicio `GameService` de la 
 
 `BandChoreography` traduce cada animación del pack a trazos: mover, desvanecer, sacudir, iluminar o lanzar una partícula. Declara lo que la pulsera sabe hacer, y donde el pack usa `featureGate` toma la alternativa. `band/src/common/escena.js` los reproduce sin saber de qué técnica se trata. El formato de los trazos está descrito en `BandChoreography.cs`.
 
+## Combatientes
+
+Cada combatiente reproduce el bucle entero de su pack. `dibujos.py` guarda una sola vez cada pose, con 64 colores, y anota cuánto dura. La pulsera cambia la imagen con su propio reloj. No se usa `image-animator`: en la Band 11, los combatientes se quedaban quietos con él.
+
 ## Búsqueda
 
 El móvil envía todos los nombres (`BandSearch`) y la pulsera los filtra sola, para responder a cada letra sin esperar.

@@ -50,12 +50,12 @@
       </div>
       <div if="{{ rHalo }}" class="halo haloRival" style="background-color:{{ rHalo }};opacity:{{ rBrillo }};"></div>
       <div class="cuerpo" style="left:{{ rx }}px;top:{{ ry }}px;width:{{ rw }}px;height:{{ rh }}px;opacity:{{ ro }};">
-        <image-animator if="{{ rImagenes.length }}" images="{{ rImagenes }}" duration="1000ms" iteration="infinite" fixedsize="true" style="width:{{ rw }}px;height:{{ rh }}px;"></image-animator>
+        <image if="{{ rPose }}" src="{{ rPose }}" style="width:{{ rw }}px;height:{{ rh }}px;"></image>
       </div>
       <text if="{{ rEstado }}" class="estado estadoRival">{{ rEstado }}</text>
       <div if="{{ mHalo }}" class="halo haloMio" style="background-color:{{ mHalo }};opacity:{{ mBrillo }};"></div>
       <div class="cuerpo" style="left:{{ mx }}px;top:{{ my }}px;width:{{ mw }}px;height:{{ mh }}px;opacity:{{ mo }};">
-        <image-animator if="{{ mImagenes.length }}" images="{{ mImagenes }}" duration="1000ms" iteration="infinite" fixedsize="true" style="width:{{ mw }}px;height:{{ mh }}px;"></image-animator>
+        <image if="{{ mPose }}" src="{{ mPose }}" style="width:{{ mw }}px;height:{{ mh }}px;"></image>
       </div>
       <image if="{{ faDibujo }}" class="ficha" src="{{ faDibujo }}" style="left:{{ fax }}px;top:{{ fay }}px;width:{{ faw }}px;height:{{ faw }}px;opacity:{{ fao }};"></image>
       <div if="{{ faColor }}" class="ficha" style="left:{{ fax }}px;top:{{ fay }}px;width:{{ faw }}px;height:{{ faw }}px;border-radius:{{ faw / 2 }}px;background-color:{{ faColor }};opacity:{{ fao }};"></div>
@@ -106,7 +106,7 @@ import interconnect from '@system.interconnect'
 import app from '@system.app'
 import router from '@system.router'
 import {crearCliente} from '../../common/cliente'
-import {PASO, FICHAS, SUELO, vidaColor, luchador, crearTurno, crearEstados, escenario} from '../../common/escena'
+import {PASO, FICHAS, SUELO, pose, vidaColor, luchador, crearTurno, crearEstados, escenario} from '../../common/escena'
 import {filas} from '../../common/menu'
 import {TECLAS, limpiar, buscar} from '../../common/buscador'
 import {SPRITES, FONDOS, EFECTOS, TALLAS} from '../../common/dibujos'
@@ -118,8 +118,8 @@ export default {
     titulo: '', subtitulo: '', filas: [], vuelta: false,
     teclas: TECLAS, escrito: '', cuantos: '', hallados: [],
     fondo: '', mensaje: '', ocupado: false, botones: [], unico: null, opciones: [],
-    rNombre: '', rNivel: '', rVida: 0, rColor: '#48e07a', rEstado: '', rx: 0, ry: 0, rw: 1, rh: 1, ro: 1, rImagenes: [],
-    mNombre: '', mPuntos: '', mVida: 0, mColor: '#48e07a', mEstado: '', mx: 0, my: 0, mw: 1, mh: 1, mo: 1, mImagenes: [],
+    rNombre: '', rNivel: '', rVida: 0, rColor: '#48e07a', rEstado: '', rx: 0, ry: 0, rw: 1, rh: 1, ro: 1, rPose: '',
+    mNombre: '', mPuntos: '', mVida: 0, mColor: '#48e07a', mEstado: '', mx: 0, my: 0, mw: 1, mh: 1, mo: 1, mPose: '',
     rHalo: '', rBrillo: 0, mHalo: '', mBrillo: 0, campo: '', campoBrillo: 0,
     faDibujo: '', faColor: '', fax: 0, fay: 0, faw: 1, fao: 1,
     fbDibujo: '', fbColor: '', fbx: 0, fby: 0, fbw: 1, fbo: 1,
@@ -226,8 +226,8 @@ export default {
     this.mensaje = pantalla.t
     this.ordenar(pantalla.l)
     this.ocupado = false
-    if (!pantalla.w || !pantalla.w.length) return
-    const estados = crearEstados(pantalla.w, luchadores, escena)
+    // Sigue en marcha entre turnos para que los combatientes no se queden quietos.
+    const estados = pantalla.w && pantalla.w.length ? crearEstados(pantalla.w, luchadores, escena) : () => {}
     reloj = setInterval(() => { estados(); this.pintar(escena) }, PASO)
   },
   ordenar(lista) {
@@ -275,12 +275,10 @@ export default {
     const w = s ? s[lado === 0 ? 3 : 1] : 1, h = s ? s[lado === 0 ? 4 : 2] : 1
     if (vistos[lado] !== x.id) {
       vistos[lado] = x.id
-      const imagenes = []
-      if (s) for (let i = 0; i < 10; i++) imagenes.push({src: '/common/' + l.letra + s[0] + '-' + i + '.png'})
       this[p + 'w'] = w
       this[p + 'h'] = h
-      this[p + 'Imagenes'] = imagenes
     }
+    this.poner(p + 'Pose', s ? '/common/' + l.letra + s[0] + '-' + pose(s[lado === 0 ? 6 : 5], Date.now()) + '.png' : '')
     this.poner(p + 'x', Math.round(SUELO[lado].x - w / 2 + x.x + x.tiembla))
     this.poner(p + 'y', Math.round(SUELO[lado].y - h + x.y))
     this.poner(p + 'o', Math.round(x.o * 20) / 20)

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {inicio, crearTurno, crearEstados, escenario} from '../src/common/escena.js'
+import {inicio, crearTurno, crearEstados, escenario, pose} from '../src/common/escena.js'
 
 const lucha = (id, hp) => [id, id, 50, hp, 100, '']
 const pantalla = (p, f, e = []) => ({p, f, e})
@@ -53,4 +53,9 @@ test('un estado se repite', () => {
   const vistos = []
   for (let i = 0; i < 50; i++) { tic(); vistos.push(!!escena.halos[0]) }
   assert.equal(vistos.filter((x, i) => x && !vistos[i - 1]).length, 3)
+})
+
+test('cada pose dura lo que dice el pack y el bucle vuelve a empezar', () => {
+  const bucle = [0, 100, 1, 50, 0, 50]
+  assert.deepEqual([0, 99, 100, 149, 150, 199, 200, 300].map(ms => pose(bucle, ms)), [0, 0, 1, 1, 0, 0, 0, 1])
 })
