@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Spritefury.Arena.Game.Battle;
+using Spritefury.Arena.Game.Packs;
 using SuppaBattle.Presentation;
 
 namespace Spritefury.Band;
@@ -35,6 +36,9 @@ public sealed class BandChoreography
     private const double FullSceneWidth = 800;
     private const double Body = 96;
 
+    /// <summary>Sizes of the images it launches. Few of them, so that the band keeps few versions of each effect. The last one covers the scene.</summary>
+    public static readonly int[] ImageSizes = [16, 24, 40, 64, 88, 212];
+
     private static readonly HashSet<PresentationFeature> Supported =
     [
         PresentationFeature.AnimatedSprites,
@@ -64,6 +68,16 @@ public sealed class BandChoreography
         choreography.Run(cue.Root, 0);
         return choreography.Write();
     }
+
+    /// <summary>The images a technique launches, as the band asks for them.</summary>
+    public static IEnumerable<string> Drawings(LoadedPackSession session, string techniqueId) =>
+        session.Pack.Presentation.Animations.FirstOrDefault(x => string.Equals(x.Id, techniqueId, StringComparison.OrdinalIgnoreCase)) is not { } animation
+            ? []
+            : Compile(new BattleVisualCue(animation.Root, null, null, animation.Id, session.Assets, []), 0, 1).Strokes
+                .Split(';', StringSplitOptions.RemoveEmptyEntries)
+                .Where(x => x[0] == 'p' && x[1] != '#')
+                .Select(x => x[1..].Split(','))
+                .Select(x => $"x{x[^1]}:{x[0]}");
 
     /// <summary>What a status shows while it lasts, as a timeline to repeat.</summary>
     public static (int Ticks, string Strokes) Compile(BattleVisualAttachment attachment, int side)
@@ -267,9 +281,15 @@ public sealed class BandChoreography
     private double Flash(double at, double duration, string color, double opacity) =>
         Add(new Stroke('f', "", at, duration, [Color(color), Percent(opacity)]));
 
-    private double Particle(string assetOrColor, double at, double duration, Point from, Point to, Point bend, AnimationEasing easing, double size) =>
-        Add(new Stroke('p', assetOrColor.StartsWith('#') ? $"#{Color(assetOrColor)}" : assetOrColor, at, duration,
-            [Round(from.X), Round(from.Y), Round(to.X), Round(to.Y), Round(bend.X), Round(bend.Y), Code(easing), Math.Max(assetOrColor.StartsWith('#') ? SmallestDot : SmallestImage, Round(size * SizeScale))]));
+    private double Particle(string assetOrColor, double at, double duration, Point from, Point to, Point bend, AnimationEasing easing, double size)
+    {
+        var side = Round(size * SizeScale);
+        side = assetOrColor.StartsWith('#')
+            ? Math.Max(SmallestDot, side)
+            : ImageSizes.MinBy(x => Math.Abs(x - Math.Max(SmallestImage, side)));
+        return Add(new Stroke('p', assetOrColor.StartsWith('#') ? $"#{Color(assetOrColor)}" : assetOrColor, at, duration,
+            [Round(from.X), Round(from.Y), Round(to.X), Round(to.Y), Round(bend.X), Round(bend.Y), Code(easing), side]));
+    }
 
     private double Still(string asset, double at, double duration, ActorAnchor target, double size) =>
         Particle(asset, at, duration, Anchor(target), Anchor(target), default, AnimationEasing.Linear, SideOf(target) is null ? SceneWidth / SizeScale : size);

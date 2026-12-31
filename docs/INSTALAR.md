@@ -9,7 +9,7 @@ Hay que compilar dos apps: `Spritefury-Band.apk`, para el móvil, y `Spritefury-
 | SDK de .NET 10 con la carga `android` (`dotnet workload install android`) | App del móvil |
 | JDK 17 y SDK de Android, con la plataforma 36 y `build-tools` 36.0.0 | App del móvil |
 | Node.js 22 o posterior | App de la pulsera |
-| Python 3 con Pillow (`python3 -m pip install pillow`) | Dibujos del pack |
+| Python 3 | App de la pulsera |
 | OpenSSL | Firma |
 
 ## 2. Descarga el código
@@ -58,10 +58,10 @@ Esta app no contiene ningún pack. Lo eliges en ella después.
 
 ## 5. App de la pulsera
 
-Compílala con el pack al que vas a jugar:
+Compílala:
 
 ```bash
-scripts/pulsera suppa-creatures.fury
+scripts/pulsera
 ```
 
 La primera vez descarga las herramientas de Xiaomi con `npm`. Copia el resultado al móvil:
@@ -70,11 +70,11 @@ La primera vez descarga las herramientas de Xiaomi con `npm`. Copia el resultado
 adb push artifacts/Spritefury-Band.rpk /sdcard/Download/
 ```
 
-En el móvil, abre **SuppaBand → Apps de la pulsera → Instalar desde archivo** y elige `Spritefury-Band.rpk`. Con archivos de unos 5 MB, el envío tarda entre 4 y 5 minutos.
+En el móvil, abre **SuppaBand → Apps de la pulsera → Instalar desde archivo** y elige `Spritefury-Band.rpk`.
 
 ## 6. Elige el pack en el móvil
 
-Abre **Spritefury Band** en el móvil, toca **Elegir pack** y selecciona el mismo archivo `.fury`. Ya puedes abrir Spritefury en la pulsera.
+Abre **Spritefury Band** en el móvil, toca **Elegir pack** y selecciona un archivo `.fury`. Ya puedes abrir Spritefury en la pulsera.
 
 ## Actualizar
 
@@ -94,4 +94,4 @@ Después repite los pasos 4 y 5. Las partidas y el pack del móvil se conservan.
 | «Instala Spritefury Band en el móvil» | Falta la app del móvil o lleva otra firma. Repite el paso 4 con la firma de SuppaBand. |
 | «Abre Spritefury Band en el móvil y elige un pack» | Haz el paso 6. |
 | «Sin conexión con el móvil» o «Sin respuesta del móvil» | Comprueba en SuppaBand que la pulsera está conectada y toca para reintentar. |
-| Un combatiente no se ve | El pack del móvil y el de la pulsera no son el mismo. Mira [Packs](PACKS.md). |
+| Un combatiente no se ve | Espera unos segundos: su dibujo puede estar llegando. Si sigue sin verse, el pack no tiene su imagen. Mira [Packs](PACKS.md). |

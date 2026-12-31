@@ -19,6 +19,8 @@ public sealed class GameService : Service
     private const string Tag = "SpritefuryBand";
     private const int LoadingAfterMilliseconds = 1500;
     private readonly HandlerThread thread = new("juego");
+    // Aparte, para que preparar un dibujo nunca retrase la respuesta a un toque.
+    private readonly HandlerThread drawingThread = new("dibujos");
     private Messenger? inbox;
 
     public override IBinder? OnBind(Intent? intent)
@@ -26,7 +28,8 @@ public sealed class GameService : Service
         if (inbox is null)
         {
             thread.Start();
-            inbox = new Messenger(new Inbox(this, thread.Looper!));
+            drawingThread.Start();
+            inbox = new Messenger(new Inbox(this, thread.Looper!, new Handler(drawingThread.Looper!)));
         }
 
         return inbox.Binder;
@@ -35,10 +38,11 @@ public sealed class GameService : Service
     public override void OnDestroy()
     {
         thread.QuitSafely();
+        drawingThread.QuitSafely();
         base.OnDestroy();
     }
 
-    private sealed class Inbox(GameService service, Looper looper) : Handler(looper)
+    private sealed class Inbox(GameService service, Looper looper, Handler drawings) : Handler(looper)
     {
         public override void HandleMessage(Message message)
         {
@@ -50,11 +54,55 @@ public sealed class GameService : Service
                 return;
             }
 
-            if (Answer(request) is not { } answer)
+            if (IsForDrawings(request))
             {
-                return;
+                drawings.Post(() => SendDrawing(sender, request));
             }
+            else if (Answer(request) is { } answer)
+            {
+                Reply(sender, answer);
+            }
+        }
 
+        private static bool IsForDrawings(string request)
+        {
+            try
+            {
+                return BandDrawings.IsFor(request);
+            }
+            catch (JsonException)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>Without a reply the band asks again, so nothing is said while the game loads.</summary>
+        private static void SendDrawing(Messenger sender, string request)
+        {
+            try
+            {
+                if (PhoneGame.Open() is not { IsCompletedSuccessfully: true, Result: { } opened })
+                {
+                    return;
+                }
+
+                var clock = Stopwatch.StartNew();
+                var replies = opened.Drawings.Handle(request);
+                foreach (var reply in replies)
+                {
+                    Reply(sender, reply);
+                }
+
+                Log.Info(Tag, $"Dibujo {request}: {replies.Count} mensajes en {clock.ElapsedMilliseconds} ms");
+            }
+            catch (Exception e)
+            {
+                Log.Error(Tag, e.ToString());
+            }
+        }
+
+        private static void Reply(Messenger sender, string answer)
+        {
             var reply = Message.Obtain(null, 2)!;
             var data = new Bundle();
             data.PutString("json", answer);
@@ -81,13 +129,13 @@ public sealed class GameService : Service
                     return Notice(id, "espera", "Cargando el juego…");
                 }
 
-                if (opening.Result is not { } channel)
+                if (opening.Result is not { } opened)
                 {
                     return Notice(id, "error", "Abre Spritefury Band en el móvil y elige un pack");
                 }
 
                 var clock = Stopwatch.StartNew();
-                var answer = channel.Handle(request);
+                var answer = opened.Channel.Handle(request);
                 Log.Info(Tag, $"Respuesta en {clock.ElapsedMilliseconds} ms");
                 return answer;
             }

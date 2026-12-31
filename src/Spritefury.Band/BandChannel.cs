@@ -10,7 +10,7 @@ namespace Spritefury.Band;
 /// <c>r</c> and <c>{id,n}</c> asks for part <c>n</c> of its reply. Replies are <c>{id,n,k,d}</c>: text <c>d</c>, part <c>n</c>
 /// of <c>k</c>. Repeating a request repeats its reply without playing it twice.
 /// </summary>
-public sealed class BandChannel(BandGame game)
+public sealed class BandChannel(BandGame game, string drawings = "")
 {
     private const int PartBytes = 420;
     private static readonly JsonSerializerOptions Json = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
@@ -46,6 +46,8 @@ public sealed class BandChannel(BandGame game)
             }
 
             screen["r"] = game.Revision;
+            // Which drawings the band has to use: it keeps those of each pack apart.
+            screen["h"] = drawings;
             parts = Split(screen.ToJsonString(Json));
             lastId = id;
         }

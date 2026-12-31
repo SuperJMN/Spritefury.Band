@@ -83,7 +83,7 @@ public sealed partial class BandGame
             ShowMenu("Historial", save.Title, save.Log.Take(12).Select(x => BandRow.Info(x)), () => ShowHub(save))));
         rows.Add(new BandRow("Borrar partida", Choose: () => ConfirmDelete(save, () => ShowHub(save))));
         var floor = TowerSavedGame.ResolveFloorName(run, run.Floor);
-        ShowMenu($"Planta {run.Floor}/{run.Configuration.FloorCount}", floor ?? save.Title, rows, ShowSaves);
+        ShowMenu($"Planta {run.Floor}/{run.Configuration.FloorCount}", floor ?? save.Title, rows, ShowSaves, FromBehind(run.PlayerTeam.Members));
     }
 
     private void ConfirmDelete(TowerSavedGame save, Action back) => ShowMenu("¿Borrar partida?", save.Title,

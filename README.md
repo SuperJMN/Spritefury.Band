@@ -15,12 +15,12 @@ Está hecho para la pantalla de la Band 11, de 212 × 520 píxeles, y solo se ha
 - **SuppaBand** en el móvil, conectada a la pulsera por Bluetooth directo. Lleva los mensajes entre el móvil y la pulsera e instala la app en ella. Todavía no es pública.
 - Un pack de Spritefury. El público es **Suppa Creatures**, con ocho criaturas originales: [descarga `suppa-creatures.fury`](https://github.com/SuperJMN/Spritefury.Packs/releases/latest/download/suppa-creatures.fury) o mira [su repositorio](https://github.com/SuperJMN/Spritefury.Packs).
 
-No hay apps ya compiladas para descargar. Las tres apps deben llevar la misma firma, y la de la pulsera se compila con los dibujos de tu pack.
+No hay apps ya compiladas para descargar. Las tres apps deben llevar la misma firma.
 
 ## Empezar
 
 1. [Compila e instala las dos apps](docs/INSTALAR.md).
-2. [Pon un pack](docs/PACKS.md) en el móvil y en la pulsera.
+2. [Pon un pack](docs/PACKS.md) en el móvil.
 3. Abre Spritefury en la pulsera.
 
 Para saber cómo está hecho o cambiar algo, lee [Cómo funciona](docs/COMO-FUNCIONA.md).
@@ -29,11 +29,12 @@ Para saber cómo está hecho o cambiar algo, lee [Cómo funciona](docs/COMO-FUNC
 
 - No tiene sonido.
 - La pulsera necesita tener el móvil cerca y conectado.
+- La primera vez que aparece un combatiente, tarda unos segundos en empezar a moverse: sus dibujos llegan por Bluetooth.
 - Las animaciones son una versión sencilla de las del pack.
 - Si Android cierra la app del móvil a mitad de un combate, ese combate se pierde. La partida de la Torre se conserva como estaba al empezarlo.
 
 ## Licencia
 
-El código usa la [licencia MIT](LICENSE). Cada pack tiene la suya. La app compilada para la pulsera contiene los dibujos del pack: compártela solo si su licencia lo permite.
+El código usa la [licencia MIT](LICENSE). Cada pack tiene la suya.
 
 Este proyecto no tiene relación con Xiaomi.

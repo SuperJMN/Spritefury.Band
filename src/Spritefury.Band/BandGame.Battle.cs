@@ -61,8 +61,16 @@ public sealed partial class BandGame
             buttons.Add(new BandBattleAction("Más", null, "", () => ShowBattleMenu(start)));
         }
 
-        Show(new BandBattle(state.Player, state.Enemy, events, BandBattleEvents.Statuses(session, state), prompt, buttons, start.Background, () => ShowBattleMenu(start)));
+        Show(new BandBattle(state.Player, state.Enemy, events, BandBattleEvents.Statuses(session, state), prompt, buttons, start.Background, () => Ahead(state), () => ShowBattleMenu(start)));
     }
+
+    /// <summary>First what this turn may launch, then who may come in.</summary>
+    private IEnumerable<string> Ahead(BattleScreenState state) =>
+    [
+        .. state.Actions.Where(x => x.Kind == BattleActionKind.Technique).SelectMany(x => BandChoreography.Drawings(session, x.TechniqueId!)),
+        .. state.PlayerSide.Reserves.Where(x => !x.IsDefeated).Select(x => $"b:{x.ArchetypeId}"),
+        .. state.EnemySide.Reserves.Where(x => !x.IsDefeated).Select(x => $"f:{x.ArchetypeId}"),
+    ];
 
     private void Play(BattleStart start, BattleCommand command)
     {
